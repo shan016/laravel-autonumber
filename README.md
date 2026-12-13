@@ -66,14 +66,34 @@ echo $order->order_number; // SO-00001
 Each combination of model, format and length has its own counter, so changing
 the format or length starts a new sequence.
 
+## Upgrading to v3.0.1
+
+v3.0.1 fixes duplicate numbers when several records are saved at the same time.
+Publish and run the new migration, which makes counter names unique:
+
+```bash
+composer update shan016/laravel-autonumber
+php artisan vendor:publish --provider="Shan016\AutoNumber\AutoNumberServiceProvider" --tag=migrations
+php artisan migrate
+```
+
+If a counter was stored more than once, the migration keeps the row with the
+highest number. It does not change numbers already saved on your own models, so
+check those for duplicates yourself.
+
+Numbers are unique but can have gaps, for example when saving a record fails
+after its number was generated. Save the record inside a database transaction if
+a failed save should also roll back the number.
+
 ## Upgrading from v2 to v3
 
 1. Upgrade your application to Laravel 13 and PHP 8.3 or higher.
 2. Run `composer require shan016/laravel-autonumber:^3.0`.
+3. Publish and run the new migration, as described above for v3.0.1.
 
-No changes to your models, configuration or database are needed. Do not
-republish the configuration with `--force` if you have customised it: changing
-`format` or `length` restarts the affected counters.
+No changes to your models or configuration are needed. Do not republish the
+configuration with `--force` if you have customised it: changing `format` or
+`length` restarts the affected counters.
 
 ### What changed in v3
 

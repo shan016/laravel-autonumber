@@ -50,25 +50,41 @@ class AutoNumber
     /**
      * Return the next auto increment number.
      *
+     * The counter is incremented by the database before it is read, so the row
+     * stays locked and concurrent saves cannot receive the same number.
+     *
      * @param string $name
      * @return int
      */
     private function getNextNumber($name)
     {
-        $autoNumber = AutoNumberModel::where('name', $name)->first();
-
-        if ($autoNumber === null) {
-            $autoNumber = new AutoNumberModel([
-                'name' => $name,
-                'number' => 1,
-            ]);
-        } else {
-            $autoNumber->number += 1;
+        if (! AutoNumberModel::where('name', $name)->exists()) {
+            $this->createCounter($name);
         }
 
-        $autoNumber->save();
+        return AutoNumberModel::query()->getConnection()->transaction(function () use ($name) {
+            AutoNumberModel::where('name', $name)->increment('number');
 
-        return $autoNumber->number;
+            return (int) AutoNumberModel::where('name', $name)->max('number');
+        }, 5);
+    }
+
+    /**
+     * Create the counter, unless another process has just created it.
+     *
+     * @param string $name
+     * @return void
+     */
+    private function createCounter($name)
+    {
+        $now = now();
+
+        AutoNumberModel::query()->insertOrIgnore([
+            'name' => $name,
+            'number' => 0,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
     }
 
     /**
