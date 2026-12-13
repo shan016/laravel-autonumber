@@ -1,90 +1,90 @@
-## 🚀 Laravel AutoNumber v2.0
+# Laravel AutoNumber
 
-We’re excited to introduce **v2.0** of Laravel AutoNumber!
-This release brings improved compatibility, cleaner integration, and alignment with modern Laravel standards.
+Generate sequential, formatted numbers (such as `SO-00001`) for your Eloquent models.
 
----
+## Compatibility
 
-## ✨ What’s New
+| Package | Laravel  | PHP  |
+|---------|----------|------|
+| v3.x    | 13       | 8.3+ |
+| v2.x    | 8 – 12   | 8.1+ |
+| v1.x    | 5.1 – 10 | 7.0+ |
 
-* Full support for **Laravel 10**
-* Updated for **PHP 8.1+**
-* Improved stability and performance
-* Cleaner integration with Eloquent model lifecycle
-* Enhanced support for dynamic formats using closures
+Laravel 13 itself requires PHP 8.3 or higher.
 
----
-
-## 💥 Breaking Changes
-
-* Dropped support for:
-
-  * Laravel 8
-  * Laravel 9
-  * PHP versions below 8.1
-
-> If you are using Laravel 8 or 9, please continue using **v1.x**
-
----
-
-## 🔄 Upgrade Guide
-
-1. Update the package:
-
-   ```bash
-   composer require shan016/laravel-autonumber:^2.0
-   ```
-
-2. (Optional) Republish configuration:
-
-   ```bash
-   php artisan vendor:publish --provider="Shan016\AutoNumber\AutoNumberServiceProvider" --force
-   ```
-
-3. Run migrations:
-
-   ```bash
-   php artisan migrate
-   ```
-
-4. Verify your model:
-
-   * Uses `AutoNumberTrait`
-   * Implements `getAutoNumberOptions()`
-
----
-
-## 🧪 Example
-
-```php
-$order = Order::create([
-    'customer' => 'John Doe',
-]);
-
-echo $order->order_number;
-
-// Example output: SO-00001
-```
-
----
-
-## 📦 Installation (Fresh)
+## Installation
 
 ```bash
-composer require shan016/laravel-autonumber:^2.0
+composer require shan016/laravel-autonumber:^3.0
 ```
 
----
+Publish the configuration and migration, then migrate:
 
-## 🙌 Contributing
+```bash
+php artisan vendor:publish --provider="Shan016\AutoNumber\AutoNumberServiceProvider"
+php artisan migrate
+```
 
-Contributions are welcome!
-Feel free to open issues or submit pull requests.
+## Usage
 
----
+Add `AutoNumberTrait` to your model and implement `getAutoNumberOptions()`:
 
-## ⭐ Support
+```php
+use Illuminate\Database\Eloquent\Model;
+use Shan016\AutoNumber\AutoNumberTrait;
 
-If you find this package useful, consider giving it a ⭐ on GitHub!
+class Order extends Model
+{
+    use AutoNumberTrait;
 
----
+    protected $fillable = ['customer'];
+
+    public function getAutoNumberOptions()
+    {
+        return [
+            'order_number' => [
+                'format' => 'SO-?', // '?' is replaced with the number
+                'length' => 5,      // number of digits
+            ],
+        ];
+    }
+}
+```
+
+```php
+$order = Order::create(['customer' => 'John Doe']);
+
+echo $order->order_number; // SO-00001
+```
+
+`format` also accepts a closure:
+
+```php
+'format' => fn () => 'INV/'.date('Y').'/?',
+```
+
+Each combination of model, format and length has its own counter, so changing
+the format or length starts a new sequence.
+
+## Upgrading from v2 to v3
+
+1. Upgrade your application to Laravel 13 and PHP 8.3 or higher.
+2. Run `composer require shan016/laravel-autonumber:^3.0`.
+
+No changes to your models, configuration or database are needed. Do not
+republish the configuration with `--force` if you have customised it: changing
+`format` or `length` restarts the affected counters.
+
+### What changed in v3
+
+* Added support for Laravel 13.
+* Fixed the `LogicException` thrown on Laravel 13 when a model using `AutoNumberTrait` boots.
+* Dropped support for Laravel 12 and below, and PHP 8.2 and below.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+## License
+
+MIT
